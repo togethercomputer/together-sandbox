@@ -19,6 +19,7 @@ export type { ExecStdout } from "./api-clients/sandbox/index.js";
 
 // Unified facade — recommended entry point
 export { TogetherSandbox } from "./TogetherSandbox.js";
+export { VERSION } from "./version.js";
 export type {
   TogetherSandboxConfig,
   RetryConfig,

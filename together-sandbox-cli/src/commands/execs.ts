@@ -1,5 +1,6 @@
 import type * as yargs from "yargs";
 import { TogetherSandbox } from "together-sandbox";
+import { CLI_USER_AGENT } from "../constants";
 import {
   createExec,
   fullCommand,
@@ -105,7 +106,7 @@ export const createCommand: yargs.CommandModule<
 
   handler: async (argv) => {
     try {
-      const sdk = new TogetherSandbox();
+      const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
       const target = await resolveTarget(sdk, argv.id);
       const exec = await createExec(target, specFrom(argv), false);
       // Only the id on stdout, so `EXEC_ID=$(...)` works.
@@ -165,7 +166,7 @@ export const runCommand: yargs.CommandModule<Record<string, never>, RunArgs> = {
 
   handler: async (argv) => {
     try {
-      const sdk = new TogetherSandbox();
+      const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
       const target = await resolveTarget(sdk, argv.id);
       const exitCode = await runExec(target, specFrom(argv), {
         interactive: argv.interactive,
@@ -216,7 +217,7 @@ export const lsCommand: yargs.CommandModule<Record<string, never>, LsArgs> = {
 
   handler: async (argv) => {
     try {
-      const sdk = new TogetherSandbox();
+      const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
       const target = await resolveTarget(sdk, argv.id);
       const execs = await listExecs(target);
 
@@ -298,7 +299,7 @@ export const logsCommand: yargs.CommandModule<Record<string, never>, LogsArgs> =
 
     handler: async (argv) => {
       try {
-        const sdk = new TogetherSandbox();
+        const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
         const target = await resolveTarget(sdk, argv.id);
 
         if (argv.follow) {

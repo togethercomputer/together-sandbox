@@ -28,6 +28,7 @@ import { getInferredApiKey, getInferredBaseUrl } from "./configuration.js";
 import { SandboxesNamespace } from "./Sandboxes.js";
 import { SnapshotsNamespace } from "./Snapshots.js";
 import type { TogetherSandboxConfig } from "./types.js";
+import { buildUserAgent } from "./version.js";
 
 // ─── TogetherSandbox (main facade) ──────────────────────────────────────────
 
@@ -67,14 +68,22 @@ export class TogetherSandbox {
     }
 
     const baseUrl = config?.baseUrl ?? getInferredBaseUrl();
+    const userAgent = buildUserAgent(config?.userAgent);
     const apiClient = createApiClient(
       createApiConfig({
         baseUrl: `${baseUrl}/v1`,
-        headers: { Authorization: `Bearer ${apiKey}` },
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "User-Agent": userAgent,
+        },
       }),
     );
 
-    this.sandboxes = new SandboxesNamespace(apiClient, config?.retry);
+    this.sandboxes = new SandboxesNamespace(
+      apiClient,
+      config?.retry,
+      userAgent,
+    );
     this.snapshots = new SnapshotsNamespace(
       apiClient,
       baseUrl,

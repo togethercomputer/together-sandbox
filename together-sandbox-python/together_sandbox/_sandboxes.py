@@ -31,6 +31,7 @@ from ._utils import (
 )
 from ._pagination import Page
 from ._lifecycle import describe_lifecycle_failure, is_transient_status
+from ._version import SDK_USER_AGENT
 
 # ── Sandbox API client ────────────────────────────────────────────────────────
 from .sandbox.client import AuthenticatedClient as SandboxClient
@@ -44,6 +45,7 @@ async def _connect_running_sandbox(
     sandbox: SandboxModel,
     api_client: ApiClient,
     retry: RetryConfig | None,
+    user_agent: str,
 ) -> Sandbox:
     """Wait for a sandbox to reach 'running', wire up its client, and return it.
 
@@ -73,6 +75,7 @@ async def _connect_running_sandbox(
         base_url=url,
         token=token,
         prefix="Bearer",
+        headers={"User-Agent": user_agent},
     )
 
     return Sandbox(vm_info, sandbox_client, api_client, retry=retry)
@@ -86,9 +89,11 @@ class SandboxesNamespace:
         api_client: ApiClient,
         *,
         retry: RetryConfig | None = None,
+        user_agent: str = SDK_USER_AGENT,
     ) -> None:
         self._api_client = api_client
         self._retry = retry
+        self._user_agent = user_agent
 
     async def create(
         self,
@@ -146,7 +151,9 @@ class SandboxesNamespace:
             self._retry,
         )
 
-        return await _connect_running_sandbox(sandbox_model, self._api_client, self._retry)
+        return await _connect_running_sandbox(
+            sandbox_model, self._api_client, self._retry, self._user_agent
+        )
 
     async def list(
         self,
@@ -243,7 +250,9 @@ class SandboxesNamespace:
             >>> content = await sandbox.files.read("/package.json")
         """
         sandbox_model = await self.get(sandbox_id)
-        return await _connect_running_sandbox(sandbox_model, self._api_client, self._retry)
+        return await _connect_running_sandbox(
+            sandbox_model, self._api_client, self._retry, self._user_agent
+        )
 
     async def terminate(
         self,

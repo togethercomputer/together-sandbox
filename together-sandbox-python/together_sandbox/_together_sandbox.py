@@ -11,6 +11,7 @@ from ._sandboxes import SandboxesNamespace
 from ._snapshots import SnapshotsNamespace
 from ._configuration import get_inferred_base_url
 from ._utils import RetryConfig
+from ._version import build_user_agent
 
 
 class TogetherSandbox:
@@ -32,6 +33,8 @@ class TogetherSandbox:
         retry: Optional retry configuration. When provided, all API calls will
             automatically retry on transient failures (HTTP 408/429/500/502/503/504
             and network errors). See :class:`~together_sandbox._utils.RetryConfig`.
+        user_agent: Optional product token prepended to the SDK's ``User-Agent``
+            header, for tools built on the SDK (e.g. ``"my-tool/1.2.3"``).
     """
 
     def __init__(
@@ -39,6 +42,7 @@ class TogetherSandbox:
         api_key: str | None = None,
         base_url: str | None = None,
         retry: RetryConfig | None = None,
+        user_agent: str | None = None,
     ) -> None:
         resolved_key = api_key or os.environ.get("TOGETHER_API_KEY")
         resolved_url = base_url or get_inferred_base_url()
@@ -50,14 +54,18 @@ class TogetherSandbox:
         self._api_key = resolved_key
         self._base_url = resolved_url + "/v1"
         self._retry = retry
+        resolved_user_agent = build_user_agent(user_agent)
         self._api_client = ApiClient(
             base_url=self._base_url,
             token=resolved_key,
             prefix="Bearer",
+            headers={"User-Agent": resolved_user_agent},
             # raise_on_unexpected_status is intentionally omitted (defaults to False).
             # _call_api owns all error handling and retry logic.
         )
-        self.sandboxes = SandboxesNamespace(self._api_client, retry=retry)
+        self.sandboxes = SandboxesNamespace(
+            self._api_client, retry=retry, user_agent=resolved_user_agent
+        )
         # Pass the un-suffixed base URL: the snapshots namespace derives the
         # image-builder URL from it by host substitution, which must not carry
         # the management API's "/v1" path. Mirrors the TypeScript SDK.
