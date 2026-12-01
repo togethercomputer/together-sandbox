@@ -559,6 +559,19 @@ async for event in sandbox.ports.stream_list():
     print(event)
 ```
 
+#### `ports.get_url(port: int) -> str`
+
+The public URL of `port` in this sandbox. The SDK builds it from the sandbox's
+agent URL, so you don't need to know which region or cluster the sandbox runs
+in. It makes no network request.
+
+Raises `RuntimeError` if `port` is not an integer from 1 to 65535, or if the
+sandbox has no agent URL yet (it is not running).
+
+```python
+url = sandbox.ports.get_url(3000)
+```
+
 ---
 
 ### Lifecycle methods
