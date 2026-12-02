@@ -14,7 +14,7 @@ import {
 } from "./_table";
 import { parseKeyValues } from "./_exec";
 import { examples } from "./_help";
-import { withClientTag } from "../constants";
+import { CLI_USER_AGENT, withClientTag } from "../constants";
 
 function describeSnapshot(s: Snapshot): {
   title: string;
@@ -137,7 +137,7 @@ export const createCommand: yargs.CommandModule<
       }) as yargs.Argv<CreateArgs>,
 
   handler: async (argv) => {
-    const sdk = new TogetherSandbox();
+    const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
     const spinner = ora({ stream: process.stdout });
 
     if (!argv.ci) {
@@ -277,7 +277,7 @@ export const listCommand: yargs.CommandModule<
       ) as unknown as yargs.Argv<SnapshotListArgs>,
 
   handler: async (argv) => {
-    const sdk = new TogetherSandbox();
+    const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
     try {
       const excludeRetired = argv.excludeRetired;
       const tags = parseKeyValues(argv.tag, "--tag");
@@ -345,7 +345,7 @@ export const getCommand: yargs.CommandModule<Record<string, never>, GetArgs> = {
       ) as unknown as yargs.Argv<GetArgs>,
 
   handler: async (argv) => {
-    const sdk = new TogetherSandbox();
+    const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
     try {
       // A leading `@` selects alias lookup (matches the API's /snapshots/@{alias}
       // convention); anything else is treated as a raw snapshot id.

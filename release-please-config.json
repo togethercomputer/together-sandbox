@@ -19,6 +19,14 @@
           "type": "toml",
           "path": "together-sandbox-python/pyproject.toml",
           "jsonpath": "$.project.version"
+        },
+        {
+          "type": "generic",
+          "path": "together-sandbox-typescript/src/version.ts"
+        },
+        {
+          "type": "generic",
+          "path": "together-sandbox-python/together_sandbox/_version.py"
         }
       ]
     }

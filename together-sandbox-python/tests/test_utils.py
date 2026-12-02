@@ -10,7 +10,9 @@ from together_sandbox._sandboxes import (
     _connect_running_sandbox,
     _resolve_connection,
 )
+from together_sandbox import TogetherSandbox, __version__
 from together_sandbox._lifecycle import is_transient_status
+from together_sandbox._version import SDK_USER_AGENT
 from together_sandbox.sandbox.models.error import Error
 from together_sandbox.api.models.sandbox import Sandbox as SandboxModel
 
@@ -227,7 +229,8 @@ class TestSandboxesCreate:
             result = await ns.create(snapshot_id="snap-1")
 
         assert result is expected_sandbox
-        mock_connect.assert_awaited_once_with(created_model, ns._api_client, ns._retry)
+        mock_connect.assert_awaited_once_with(created_model, ns._api_client, ns._retry, ns._user_agent
+        )
 
     @pytest.mark.asyncio
     async def test_create_forwards_snapshot_id_to_api(self):
@@ -278,7 +281,8 @@ class TestSandboxesConnect:
 
         assert mock_call.call_args[0][0] == "api.get_sandbox"
         assert result is expected_sandbox
-        mock_connect.assert_awaited_once_with(fetched, ns._api_client, ns._retry)
+        mock_connect.assert_awaited_once_with(fetched, ns._api_client, ns._retry, ns._user_agent
+        )
 
     @pytest.mark.asyncio
     async def test_connect_waits_for_starting_sandbox(self):
@@ -333,7 +337,7 @@ class TestConnectRunningSandbox:
             patch("together_sandbox._sandboxes.SandboxClient"),
             patch("together_sandbox._sandboxes.Sandbox", return_value=MagicMock()),
         ):
-            await _connect_running_sandbox(starting, MagicMock(), None)
+            await _connect_running_sandbox(starting, MagicMock(), None, "ua")
 
         mock_call.assert_awaited_once()
         assert mock_call.call_args[0][0] == "api.wait_for_sandbox"
@@ -350,7 +354,7 @@ class TestConnectRunningSandbox:
                 "together_sandbox._sandboxes.Sandbox", return_value=expected
             ) as mock_sandbox,
         ):
-            result = await _connect_running_sandbox(running, MagicMock(), None)
+            result = await _connect_running_sandbox(running, MagicMock(), None, "ua")
 
         mock_call.assert_not_awaited()
         assert result is expected
@@ -367,7 +371,7 @@ class TestConnectRunningSandbox:
             patch("together_sandbox._sandboxes._call_api", new=AsyncMock()) as mock_call,
             pytest.raises(RuntimeError, match="failed to start"),
         ):
-            await _connect_running_sandbox(failed, MagicMock(), None)
+            await _connect_running_sandbox(failed, MagicMock(), None, "ua")
 
         mock_call.assert_not_awaited()
 
@@ -383,9 +387,40 @@ class TestConnectRunningSandbox:
             ) as mock_call,
             pytest.raises(RuntimeError, match="terminated instead of reaching"),
         ):
-            await _connect_running_sandbox(terminating, MagicMock(), None)
+            await _connect_running_sandbox(terminating, MagicMock(), None, "ua")
 
         mock_call.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_sandbox_client_sends_user_agent(self):
+        running = _make_sandbox_model(id="abc123", status="running")
+
+        with (
+            patch("together_sandbox._sandboxes.SandboxClient") as mock_client,
+            patch("together_sandbox._sandboxes.Sandbox", return_value=MagicMock()),
+        ):
+            await _connect_running_sandbox(running, MagicMock(), None, "my-ua/1.0")
+
+        assert mock_client.call_args.kwargs["headers"] == {"User-Agent": "my-ua/1.0"}
+
+
+# ─── User-Agent ──────────────────────────────────────────────────────────────
+
+
+class TestUserAgent:
+    def test_api_client_sends_sdk_user_agent(self):
+        sdk = TogetherSandbox(api_key="k")
+
+        assert sdk._api_client._headers == {"User-Agent": SDK_USER_AGENT}
+        assert sdk.sandboxes._user_agent == SDK_USER_AGENT
+        assert SDK_USER_AGENT == f"together-sandbox-python/{__version__}"
+
+    def test_user_agent_prefix_is_prepended(self):
+        sdk = TogetherSandbox(api_key="k", user_agent="my-tool/1.2.3")
+
+        expected = f"my-tool/1.2.3 {SDK_USER_AGENT}"
+        assert sdk._api_client._headers == {"User-Agent": expected}
+        assert sdk.sandboxes._user_agent == expected
 
 
 # ─── is_transient_status ─────────────────────────────────────────────────────

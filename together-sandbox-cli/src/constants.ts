@@ -1,3 +1,11 @@
+import { VERSION } from "together-sandbox";
+
+/**
+ * Prepended to the SDK's User-Agent so API requests can be attributed to the
+ * CLI. The CLI bundles the SDK source and shares its version number.
+ */
+export const CLI_USER_AGENT = `together-sandbox-cli/${VERSION}`;
+
 /**
  * Tag stamped on every sandbox and snapshot this CLI creates, so resources can
  * be attributed to it rather than to a direct SDK caller.

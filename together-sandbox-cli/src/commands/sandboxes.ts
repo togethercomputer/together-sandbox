@@ -23,7 +23,7 @@ import {
 } from "./_exec";
 import { examples } from "./_help";
 import { formatInboundAllowlist, parseExperimental } from "./_experimental";
-import { withClientTag } from "../constants";
+import { CLI_USER_AGENT, withClientTag } from "../constants";
 
 /** The statuses a sandbox can report, for `--status` validation. */
 const SANDBOX_STATUSES = [
@@ -242,7 +242,7 @@ export const listCommand: yargs.CommandModule<
       ) as unknown as yargs.Argv<SandboxListArgs>,
 
   handler: async (argv) => {
-    const sdk = new TogetherSandbox();
+    const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
     try {
       const statuses = listStatuses(argv);
       const tags = parseKeyValues(argv.tag, "--tag");
@@ -313,7 +313,7 @@ export const getCommand: yargs.CommandModule<Record<string, never>, GetArgs> = {
       ) as unknown as yargs.Argv<GetArgs>,
 
   handler: async (argv) => {
-    const sdk = new TogetherSandbox();
+    const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
     try {
       const sandbox = await sdk.sandboxes.get(argv.id);
       if (argv.output === "json") {
@@ -475,7 +475,7 @@ export const createCommand: yargs.CommandModule<
 
   handler: async (argv) => {
     try {
-      const sdk = new TogetherSandbox();
+      const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
       const sandbox = await sdk.sandboxes.create(
         buildCreateParams(argv, argv.ref),
       );
@@ -602,7 +602,7 @@ export const terminateCommand: yargs.CommandModule<
 
   handler: async (argv) => {
     try {
-      const sdk = new TogetherSandbox();
+      const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
       const snapshot = terminateSnapshotOverride(argv);
       await sdk.sandboxes.terminate(
         argv.id,
@@ -716,7 +716,7 @@ export const runCommand: yargs.CommandModule<Record<string, never>, RunArgs> = {
       }) as unknown as yargs.Argv<RunArgs>,
 
   handler: async (argv) => {
-    const sdk = new TogetherSandbox();
+    const sdk = new TogetherSandbox({ userAgent: CLI_USER_AGENT });
     let sandboxId: string | undefined;
     try {
       // `create` autostarts and waits, so the returned sandbox is running.

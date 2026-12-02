@@ -139,8 +139,8 @@ decision rather than a one-to-one rewrite.
 
 | CodeSandbox SDK | Together Sandbox | Notes |
 | --- | --- | --- |
-| `https://<id>-<port>.csb.app` | `url_format` with `PORT` replaced | **Coming soon.** All ports are public. |
-| `client.hosts.getUrl(port)` / `sdk.hosts.getUrl(token, port)` | `url_format.replace("PORT", String(port))` | **Coming soon.** |
+| `https://<id>-<port>.csb.app` | `sandbox.ports.getUrl(port)` | All ports are public. |
+| `client.hosts.getUrl(port)` / `sdk.hosts.getUrl(token, port)` | `sandbox.ports.getUrl(port)` | No token; returns the URL only. |
 | `sdk.hosts.createToken/listTokens/revokeToken/updateToken` | — | Not supported (no private previews). |
 | `hosts.getHeaders/getCookies` | — | Not supported. |
 | `csb preview-hosts` (allowed embedding hosts) | — | Not supported. |
@@ -904,18 +904,16 @@ async function waitForPort(sb: Sandbox, port: number, timeoutMs = 60_000) {
   throw new Error(`port ${port} did not open within ${timeoutMs} ms`);
 }
 await waitForPort(sandbox, 3000);
-
-// Preview URL — COMING SOON: the sandbox model will expose `url_format`
-// (e.g. "https://testsandbox-PORT.na-us-ce-01.cluster.csb.app").
-// const previewUrl = urlFormat.replace("PORT", String(3000));
+const url = sandbox.ports.getUrl(3000);
 ```
 
 - `client.ports.getAll()` / `get(port)` → `sandbox.ports.list()` (`{ port,
   address }`, where `address` is the bind address, not a URL).
 - `onDidPortOpen` / `onDidPortClose` → `sandbox.ports.streamList()`, an async
   iterator of `{ ports }` snapshots.
-- `client.hosts.getUrl(port)`, `sdk.hosts.getUrl(token, port)` → replace
-  `PORT` in the sandbox's `url_format` (coming soon).
+- `client.hosts.getUrl(port)`, `sdk.hosts.getUrl(token, port)` →
+  `sandbox.ports.getUrl(port)`. It builds the URL from the sandbox's agent URL,
+  so you don't need to know the sandbox's region or cluster.
 - All ports are public. `privacy: "private"`, host tokens
   (`sdk.hosts.createToken/listTokens/revokeToken/revokeAllTokens/updateToken`),
   `getHeaders`, `getCookies`, `preview_token` query parameters and the
@@ -1018,12 +1016,6 @@ sdk = TogetherSandbox(retry=RetryConfig(
 - In `--ci` mode `snapshots create` prints progress lines to stdout and the
   snapshot ID last, so capture it with
   `SNAPSHOT_ID=$(together-sandbox snapshots create --ci --context ./dir | tail -n1)`.
-
-## Coming soon
-
-| Feature | What to expect |
-| --- | --- |
-| Preview URL template (`url_format`) | The sandbox model will carry a URL template such as `https://testsandbox-PORT.na-us-ce-01.cluster.csb.app`. Replace `PORT` with the port you want (e.g. `8080`). |
 
 ## Migration checklist
 

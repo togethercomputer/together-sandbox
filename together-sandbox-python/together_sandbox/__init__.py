@@ -40,6 +40,7 @@ from together_sandbox.sandbox.models.exec_stdout import ExecStdout
 from ._utils import RetryConfig, RetryContext
 from ._pagination import Page
 from .errors import HttpError
+from ._version import __version__
 
 __all__ = [
     "TogetherSandbox",

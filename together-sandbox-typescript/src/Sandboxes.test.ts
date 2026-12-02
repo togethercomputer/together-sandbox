@@ -33,6 +33,8 @@ import { SandboxesNamespace } from "./Sandboxes.js";
 import { callApi } from "./utils.js";
 import * as api from "./api-clients/api/index.js";
 import type { Client as ApiClient } from "./api-clients/api/client/index.js";
+import { createConfig as createSandboxConfig } from "./api-clients/sandbox/client/index.js";
+import { VERSION } from "./version.js";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -108,6 +110,34 @@ describe("SandboxesNamespace.create", () => {
     expect(vi.mocked(api.createSandbox)).toHaveBeenCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({ experimental }),
+      }),
+    );
+  });
+
+  it("sends the User-Agent to the sandbox client", async () => {
+    mockCallApi.mockResolvedValueOnce(makeRawSandbox({ status: "running" }));
+
+    const ns = new SandboxesNamespace(makeApiClient(), undefined, "my-ua/1.0");
+    await ns.create({ snapshotId: "snap-1" });
+
+    expect(vi.mocked(createSandboxConfig)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: expect.objectContaining({ "User-Agent": "my-ua/1.0" }),
+      }),
+    );
+  });
+
+  it("defaults the sandbox client User-Agent to the SDK's", async () => {
+    mockCallApi.mockResolvedValueOnce(makeRawSandbox({ status: "running" }));
+
+    const ns = new SandboxesNamespace(makeApiClient());
+    await ns.create({ snapshotId: "snap-1" });
+
+    expect(vi.mocked(createSandboxConfig)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          "User-Agent": `together-sandbox-typescript/${VERSION}`,
+        }),
       }),
     );
   });

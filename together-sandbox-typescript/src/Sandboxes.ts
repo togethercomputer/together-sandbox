@@ -21,6 +21,7 @@ import {
 } from "./utils.js";
 import { describeLifecycleFailure, isTransientStatus } from "./lifecycle.js";
 import { Page } from "./pagination.js";
+import { SDK_USER_AGENT } from "./version.js";
 
 /**
  * Extract the agent connection details from the Sandbox model.
@@ -46,6 +47,7 @@ async function connectRunningSandbox(
   sandbox: RawSandbox,
   apiClient: ApiClient,
   retryConfig: RetryConfig | undefined,
+  userAgent: string,
 ): Promise<Sandbox> {
   const waitResult = isTransientStatus(sandbox.status)
     ? await callApi(
@@ -68,7 +70,7 @@ async function connectRunningSandbox(
   const sandboxClient = createSandboxClient(
     createSandboxConfig({
       baseUrl: url,
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, "User-Agent": userAgent },
     }),
   );
 
@@ -88,6 +90,7 @@ export class SandboxesNamespace {
   constructor(
     private readonly _apiClient: ApiClient,
     private readonly _retryConfig?: RetryConfig,
+    private readonly _userAgent: string = SDK_USER_AGENT,
   ) {}
 
   /**
@@ -117,7 +120,12 @@ export class SandboxesNamespace {
       this._retryConfig,
     );
 
-    return connectRunningSandbox(data, this._apiClient, this._retryConfig);
+    return connectRunningSandbox(
+      data,
+      this._apiClient,
+      this._retryConfig,
+      this._userAgent,
+    );
   }
 
   /**
@@ -207,7 +215,12 @@ export class SandboxesNamespace {
       `for sandbox '${sandboxId}'`,
     );
 
-    return connectRunningSandbox(data, this._apiClient, this._retryConfig);
+    return connectRunningSandbox(
+      data,
+      this._apiClient,
+      this._retryConfig,
+      this._userAgent,
+    );
   }
 
   /**

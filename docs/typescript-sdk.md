@@ -551,6 +551,19 @@ Stream port changes via SSE.
 const stream = await sandbox.ports.streamList();
 ```
 
+#### `ports.getUrl(port: number): string`
+
+The public URL of `port` in this sandbox. The SDK builds it from the sandbox's
+agent URL, so you don't need to know which region or cluster the sandbox runs
+in. It makes no network request.
+
+Throws if `port` is not an integer from 1 to 65535, or if the sandbox has no
+agent URL yet (it is not running).
+
+```typescript
+const url = sandbox.ports.getUrl(3000);
+```
+
 ---
 
 ### Lifecycle methods

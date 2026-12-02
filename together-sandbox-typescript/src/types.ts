@@ -25,6 +25,11 @@ export interface TogetherSandboxConfig {
   baseUrl?: string;
   /** Retry configuration */
   retry?: RetryConfig;
+  /**
+   * Product token prepended to the SDK's `User-Agent` header, for tools built
+   * on the SDK (e.g. `"my-tool/1.2.3"`).
+   */
+  userAgent?: string;
 }
 
 /**
