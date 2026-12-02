@@ -56,6 +56,9 @@ jobs:
         id: snapshot
         working-directory: together-sandbox-cli
         run: |
+          # `pipefail` makes the CLI's failure (e.g. an HTTP 401) fail the
+          # pipeline instead of being masked by `tail`'s exit status.
+          set -o pipefail
           # `bash -e` does not exit on a failing command substitution in a
           # variable assignment (well-known gotcha — see BashFAQ #105), so we
           # explicitly propagate the CLI's exit code with `|| exit $?`. We
