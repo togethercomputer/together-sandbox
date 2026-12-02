@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Bumped by release-please (see `extra-files` in release-please-config.json).
-__version__ = "4.1.1"  # x-release-please-version
+__version__ = "4.2.0"  # x-release-please-version
 
 # Sent as the User-Agent header so the API can tell which SDK version made a request.
 SDK_USER_AGENT = f"together-sandbox-python/{__version__}"
