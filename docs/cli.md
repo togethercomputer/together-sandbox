@@ -379,3 +379,8 @@ Use the snapshot ID (or alias) to create sandboxes via the SDK — see the [Type
 | ------------------- | ----------------------------------------------- |
 | `TOGETHER_API_KEY`  | Required. Your Together AI API key.             |
 | `TOGETHER_BASE_URL` | Optional. Override the management API base URL. |
+
+Set these in your shell. The CLI does not load `.env` or `bunfig.toml` from the
+working directory, so files in a cloned repository can't redirect your API key
+or change the pager. When `TOGETHER_BASE_URL` is set, the CLI prints the URL in
+use to stderr.
