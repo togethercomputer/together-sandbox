@@ -68,6 +68,21 @@ function showHelpAndExit(instance: ReturnType<typeof yargs>): void {
   process.exit(1);
 }
 
+/**
+ * Render the base URL for the override notice without any credentials it
+ * carries (they'd end up in CI logs) and with control characters escaped.
+ */
+function describeBaseUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    url.username = "";
+    url.password = "";
+    return url.href;
+  } catch {
+    return JSON.stringify(raw);
+  }
+}
+
 const cli = yargs(argv)
   .usage("together-sandbox CLI - Manage your Together Sandbox projects")
   .scriptName("together-sandbox")
@@ -79,6 +94,15 @@ const cli = yargs(argv)
   // makes them non-copy-pasteable. Use the terminal width up to 120.
   .wrap(Math.min(process.stdout.columns || 120, 120))
   .recommendCommands()
+  // Every request carries the API key to the base URL, so say when it has been
+  // overridden rather than silently sending the key somewhere else.
+  .middleware(() => {
+    if (process.env.TOGETHER_BASE_URL) {
+      process.stderr.write(
+        `Using API base URL ${describeBaseUrl(process.env.TOGETHER_BASE_URL)} (from TOGETHER_BASE_URL)\n`,
+      );
+    }
+  })
   .command({
     command: "snapshots",
     aliases: ["snapshot"],
