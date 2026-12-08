@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.2.1](https://github.com/togethercomputer/together-sandbox/compare/together-sandbox-workspace-v4.2.0...together-sandbox-workspace-v4.2.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **cli:** flush output before exiting ([#146](https://github.com/togethercomputer/together-sandbox/issues/146)) ([e146fd2](https://github.com/togethercomputer/together-sandbox/commit/e146fd2f96581265c7d9add113a2f3d4b259ad0f))
+* **cli:** stop the binary autoloading .env and bunfig.toml ([b74fc47](https://github.com/togethercomputer/together-sandbox/commit/b74fc47208ba4d71273afaa3826b08d80d8e0971))
+* **cli:** stop the binary autoloading .env and bunfig.toml ([85b542c](https://github.com/togethercomputer/together-sandbox/commit/85b542c8fc99ac2854e6982b33a060521a698d95))
+
 ## [4.2.0](https://github.com/togethercomputer/together-sandbox/compare/together-sandbox-workspace-v4.1.1...together-sandbox-workspace-v4.2.0) (2026-12-02)
 
 
