@@ -17,10 +17,13 @@ A sandbox returns what it was created with in its own `experimental` field.
 
 ## Network policy
 
-`experimental.network_policy` sets who can reach the sandbox's ports through its URL (`https://<sandbox-id>-<port>.…`). Only **inbound** traffic is covered for now; outbound rules will come later.
+`experimental.network_policy` sets who can reach the sandbox's ports through its URL (`https://<sandbox-id>-<port>.…`), and what the sandbox can reach in turn. It has one allowlist per direction, and each direction is restricted only when its allowlist is given:
 
-- **Without a network policy**, every port is open to everyone.
-- **With a network policy**, every inbound request is blocked, except those its `inbound_allowlist` admits.
+- **Without `inbound_allowlist`**, every port is open to everyone. **With it**, every inbound request is blocked, except those it admits. See [Inbound](#inbound).
+- **Without `outbound_allowlist`**, the sandbox can connect to any public address. **With it**, only to the destinations it lists. See [Outbound](#outbound).
+- An empty allowlist (`[]`) admits nothing in its direction.
+
+### Inbound
 
 ```json
 {
@@ -36,7 +39,7 @@ A sandbox returns what it was created with in its own `experimental` field.
 
 This opens port 80 and ports 8000–8100 to everyone, port 3000 to anyone holding the agent token, and every port to the `10.0.0.0/8` network (port 3000 still needs the token there too, see below). Everything else is closed.
 
-### Rules
+#### Rules
 
 Each rule of `inbound_allowlist` (at most 128) admits requests:
 
@@ -46,7 +49,7 @@ Each rule of `inbound_allowlist` (at most 128) admits requests:
 | `from`           | Optional. The clients: `"*"`, IPs, or CIDRs. Defaults to `["*"]`, every client. At most 64 entries.                                          |
 | `requires_token` | Optional, default `false`. When `true`, a request is admitted only if it carries the sandbox's agent token (`agent.token`) in the `X-Sandbox-Token` header. |
 
-### How a request is decided
+#### How a request is decided
 
 A request is admitted when a rule covers its port and its client. Otherwise it is refused with `403`.
 
@@ -68,9 +71,45 @@ Also:
 - The agent port (57468, used by the SDKs) is never filtered: the agent authenticates every request itself.
 - An invalid policy (an empty `ports` list, a bad port, range, IP or CIDR) is rejected when the sandbox is created.
 
+### Outbound
+
+```json
+{
+  "network_policy": {
+    "outbound_allowlist": [
+      { "to": ["api.example.com", "*.github.com"], "ports": ["443"] },
+      { "to": ["db.example.org"], "ports": ["5432"] },
+      { "to": ["203.0.113.0/24"] }
+    ]
+  }
+}
+```
+
+This lets the sandbox reach `api.example.com` and every name under `github.com` on port 443, a database at `db.example.org` on port 5432, and every port of the `203.0.113.0/24` network. Nothing else: other names do not even resolve. Inbound stays open, since the policy has no `inbound_allowlist`.
+
+#### Rules
+
+Each rule of `outbound_allowlist` (at most 128) admits connections:
+
+| Field   | Description |
+| ------- | ----------- |
+| `to`    | Required. The destinations: `"*"`, IPs, CIDRs, host names (`"example.com"`, that name only), or `"*.example.com"` for every name under `example.com` (but not `example.com` itself). At most 64 entries. |
+| `ports` | Optional. The ports: single ports (`"443"`), inclusive ranges (`"8000-8100"`), or `"*"`. Defaults to `["*"]`, every port. At most 64 entries. |
+
+#### How a connection is decided
+
+- **DNS** is answered by the node, whichever server the sandbox asks. Only names a rule admits resolve; nothing is asked of any other server, so lookups cannot carry data out of the sandbox. A name resolves to an address that only means something inside the sandbox.
+- **A connection made by name** (the usual case) is admitted when a rule covers the name and the port. The node resolves the name itself and connects there, whatever address the sandbox tried; this works for any TCP protocol — HTTPS, Postgres, Redis, SSH…
+- **A connection made to an address** is admitted when a rule covers the address and the port, or else when a rule covers the TLS server name (SNI) or HTTP `Host` the connection carries.
+- **UDP** other than DNS is never admitted, so HTTP/3 falls back to TCP.
+- **Private, loopback and link-local addresses** are never reachable, whatever the rules say.
+- An empty allowlist (`"outbound_allowlist": []`) blocks every connection, DNS included.
+
+Allowing a public DNS server by address (say `{"to": ["8.8.8.8"]}`) also allows DNS over HTTPS and over TLS to it, which reaches every name; list names rather than resolvers.
+
 ### Response
 
-A sandbox returns its policy in `experimental.network_policy`, or `null` without one, with the defaults filled in:
+A sandbox returns its policy in `experimental.network_policy`, or `null` without one, with the defaults filled in. A direction without an allowlist is `null`:
 
 ```json
 "experimental": {
@@ -78,6 +117,9 @@ A sandbox returns its policy in `experimental.network_policy`, or `null` without
     "inbound_allowlist": [
       { "ports": ["80", "8000-8100"], "from": ["*"], "requires_token": false },
       { "ports": ["3000"], "from": ["*"], "requires_token": true }
+    ],
+    "outbound_allowlist": [
+      { "to": ["api.example.com"], "ports": ["*"] }
     ]
   }
 }
@@ -96,6 +138,7 @@ const sandbox = await sdk.sandboxes.create({
         { ports: ["80"], from: ["10.0.0.0/8"] },
         { ports: ["3000"], requires_token: true },
       ],
+      outbound_allowlist: [{ to: ["api.example.com"], ports: ["443"] }],
     },
   },
 });
@@ -116,19 +159,21 @@ sandbox = await sdk.sandboxes.create(
             "inbound_allowlist": [
                 {"ports": ["80"], "from": ["10.0.0.0/8"]},
                 {"ports": ["3000"], "requires_token": True},
-            ]
+            ],
+            "outbound_allowlist": [{"to": ["api.example.com"], "ports": ["443"]}],
         }
     },
 )
 ```
 
-CLI (`sandboxes get` shows the rules under **Experimental**):
+CLI (`sandboxes get` shows both allowlists under **Experimental**):
 
 ```bash
 together-sandbox sandboxes create @my-app@v1 --experimental '{
   "network_policy": {"inbound_allowlist": [
     {"ports": ["80"], "from": ["10.0.0.0/8"]},
     {"ports": ["3000"], "requires_token": true}
-  ]}
+  ],
+  "outbound_allowlist": [{"to": ["api.example.com"], "ports": ["443"]}]}
 }'
 ```

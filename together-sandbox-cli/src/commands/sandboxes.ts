@@ -22,7 +22,11 @@ import {
   runExec,
 } from "./_exec";
 import { examples } from "./_help";
-import { formatInboundAllowlist, parseExperimental } from "./_experimental";
+import {
+  formatInboundAllowlist,
+  formatOutboundAllowlist,
+  parseExperimental,
+} from "./_experimental";
 import { CLI_USER_AGENT, withClientTag } from "../constants";
 import { exit } from "../utils/misc";
 
@@ -88,7 +92,10 @@ function describeSandbox(s: SandboxInfo): {
     },
     {
       title: "Experimental",
-      rows: [["Inbound allowlist", formatInboundAllowlist(s)]],
+      rows: [
+        ["Inbound allowlist", formatInboundAllowlist(s)],
+        ["Outbound allowlist", formatOutboundAllowlist(s)],
+      ],
     },
     {
       title: "Agent",
@@ -399,7 +406,8 @@ function createOptionsBuilder<T>(yargs: yargs.Argv<T>) {
       describe:
         "Experimental features, which may change at short notice: the API's " +
         "`experimental` object as JSON, sent as is. E.g. " +
-        '{"network_policy": {"inbound_allowlist": [{"ports": ["80", "8000-8100"], "from": ["10.0.0.0/8"]}, {"ports": ["3000"], "requires_token": true}]}}',
+        '{"network_policy": {"inbound_allowlist": [{"ports": ["80", "8000-8100"], "from": ["10.0.0.0/8"]}, {"ports": ["3000"], "requires_token": true}], ' +
+        '"outbound_allowlist": [{"to": ["api.example.com", "*.github.com"], "ports": ["443"]}]}}',
     });
 }
 
