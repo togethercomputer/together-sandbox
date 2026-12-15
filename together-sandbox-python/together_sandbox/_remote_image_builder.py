@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import posixpath
 from pathlib import Path
 
 import httpx
@@ -9,6 +10,31 @@ import pathspec
 from httpx_sse import aconnect_sse
 
 from ._utils import RETRYABLE_STATUS_CODES, _with_retry
+
+
+def _dockerignore_spec(text: str) -> pathspec.PathSpec:
+    """
+    Parse .dockerignore text with Docker's semantics.
+
+    Docker anchors every pattern to the context root (``build`` only matches
+    ``./build``; use ``**/build`` for any depth), while gitwildmatch lets a
+    slash-less pattern match at any depth. Cleaning each pattern the way Docker
+    does and prefixing ``/`` gives root-anchored gitwildmatch lines.
+    """
+    lines = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        negate = line.startswith("!")
+        pattern = line[1:].strip() if negate else line
+        # Same cleanup as Docker: drop "./", duplicate and trailing slashes,
+        # and the leading "/".
+        pattern = posixpath.normpath(pattern).lstrip("/") if pattern else ""
+        if not pattern or pattern == ".":
+            continue
+        lines.append(("!" if negate else "") + "/" + pattern)
+    return pathspec.PathSpec.from_lines("gitwildmatch", lines)
 
 
 class RemoteImageBuilderClient:
@@ -60,9 +86,7 @@ class RemoteImageBuilderClient:
         # Collect .dockerignore exclusions
         dockerignore_path = context_dir / ".dockerignore"
         if dockerignore_path.exists():
-            spec = pathspec.PathSpec.from_lines(
-                "gitwildmatch", dockerignore_path.read_text().splitlines()
-            )
+            spec = _dockerignore_spec(dockerignore_path.read_text())
         else:
             spec = None
 
