@@ -16,7 +16,8 @@ class OutboundRule:
     """
     Attributes:
         to (list[str]): The destinations the rule admits: `*`, IPs, CIDRs, host names (that name only), or
-            `*.example.com` for every name under `example.com` but not `example.com` itself.
+            `*.example.com` for every name under `example.com` but not `example.com` itself. Host names match the TLS server
+            name or HTTP `Host` a connection carries.
         ports (list[str] | Unset): The ports the rule admits connections to: ports, inclusive ranges `low-high`, or `*`
             for every port. Defaults to `["*"]`.
     """

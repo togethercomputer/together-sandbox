@@ -113,7 +113,7 @@ export type NetworkPolicy = {
     /**
      * What the sandbox may open connections to. Without it, any public address. With it, a TCP connection is admitted only when a rule covers its destination and port, and every other connection is refused; UDP is never admitted, DNS aside.
      *
-     * The sandbox's DNS queries, to whichever server, are answered by the node: only names a rule admits resolve, and nothing is asked of any other server. A connection made by name is checked against the name and connected to the address the node resolves it to, whatever address the sandbox resolved; one made to an address is checked against the address, or else against the TLS server name or HTTP `Host` it carries. Private, loopback and link-local addresses are never reachable, whatever the rules say.
+     * The sandbox's DNS queries, to whichever server, are answered by the node: only names a rule admits resolve, to their public addresses. A connection is checked against its address, or else against the TLS server name (SNI) or HTTP `Host` it carries, so a host name rule only admits connections that carry the name: HTTPS and HTTP, but not, say, Postgres or SSH, which need an IP or CIDR rule. The node resolves the name itself and connects to one of its addresses. Private, loopback and link-local addresses are never reachable, whatever the rules say.
      *
      */
     outbound_allowlist?: Array<OutboundRule> | null;
@@ -139,7 +139,7 @@ export type AllowRule = {
 
 export type OutboundRule = {
     /**
-     * The destinations the rule admits: `*`, IPs, CIDRs, host names (that name only), or `*.example.com` for every name under `example.com` but not `example.com` itself.
+     * The destinations the rule admits: `*`, IPs, CIDRs, host names (that name only), or `*.example.com` for every name under `example.com` but not `example.com` itself. Host names match the TLS server name or HTTP `Host` a connection carries.
      *
      */
     to: Array<string>;
