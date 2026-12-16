@@ -13,6 +13,7 @@ from .error_errors_item import ErrorErrorsItem
 from .error_errors_item_details import ErrorErrorsItemDetails
 from .list_sandboxes_statuses_item import ListSandboxesStatusesItem
 from .network_policy import NetworkPolicy
+from .outbound_rule import OutboundRule
 from .sandbox import Sandbox
 from .sandbox_agent import SandboxAgent
 from .sandbox_experimental import SandboxExperimental
@@ -41,6 +42,7 @@ __all__ = (
     "ErrorErrorsItemDetails",
     "ListSandboxesStatusesItem",
     "NetworkPolicy",
+    "OutboundRule",
     "Sandbox",
     "SandboxAgent",
     "SandboxExperimental",

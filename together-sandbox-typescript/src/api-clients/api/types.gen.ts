@@ -92,20 +92,31 @@ export type SandboxExperimental = {
  */
 export type CreateSandboxExperimental = {
     /**
-     * Who may reach the sandbox. Omit for no restriction.
+     * Who may reach the sandbox, and what it may reach. Omit for no restriction.
      *
      */
     network_policy?: NetworkPolicy;
 };
 
 /**
- * Who may reach the sandbox through its URL. Without a network policy, a sandbox can be reached on every port. With one, every inbound request is blocked except those its `inbound_allowlist` admits: a request is admitted when a rule covers its port and its client. Rules can overlap; if any rule covering a request has `requires_token`, the request must present the token, even where another covering rule needs none. An empty allowlist admits nothing. Outbound rules are not supported yet.
- *
- * The sandbox's agent port (57468, which the SDKs and the agent URL use) is never filtered; the agent authenticates every request itself.
+ * Who may reach the sandbox through its URL, and what the sandbox may reach in turn. Each direction is restricted only when its allowlist is given; an empty allowlist admits nothing. Responses carry both allowlists, null for a direction that is not restricted.
  *
  */
 export type NetworkPolicy = {
-    inbound_allowlist?: Array<AllowRule>;
+    /**
+     * Who may reach the sandbox through its URL. Without it, every port is open to everyone. With it, every inbound request is blocked except those a rule admits: a request is admitted when a rule covers its port and its client. Rules can overlap; if any rule covering a request has `requires_token`, the request must present the token, even where another covering rule needs none.
+     *
+     * The sandbox's agent port (57468, which the SDKs and the agent URL use) is never filtered; the agent authenticates every request itself.
+     *
+     */
+    inbound_allowlist?: Array<AllowRule> | null;
+    /**
+     * What the sandbox may open connections to. Without it, any public address. With it, a TCP connection is admitted only when a rule covers its destination and port, and every other connection is refused; UDP is never admitted, DNS aside.
+     *
+     * The sandbox's DNS queries, to whichever server, are answered by the node: only names a rule admits resolve, to their public addresses. A connection is checked against its address, or else against the TLS server name (SNI) or HTTP `Host` it carries, so a host name rule only admits connections that carry the name: HTTPS, HTTP and Postgres over TLS (`sslmode=require` or stricter), but not, say, MySQL, Redis or SSH, which need an IP or CIDR rule. The node resolves the name itself and connects to one of its addresses. Private, loopback and link-local addresses are never reachable, whatever the rules say.
+     *
+     */
+    outbound_allowlist?: Array<OutboundRule> | null;
 };
 
 export type AllowRule = {
@@ -124,6 +135,19 @@ export type AllowRule = {
      *
      */
     requires_token?: boolean;
+};
+
+export type OutboundRule = {
+    /**
+     * The destinations the rule admits: `*`, IPs, CIDRs, host names (that name only), or `*.example.com` for every name under `example.com` but not `example.com` itself. Host names match the TLS server name (including Postgres over TLS) or HTTP `Host` a connection carries.
+     *
+     */
+    to: Array<string>;
+    /**
+     * The ports the rule admits connections to: ports, inclusive ranges `low-high`, or `*` for every port. Defaults to `["*"]`.
+     *
+     */
+    ports?: Array<string>;
 };
 
 /**

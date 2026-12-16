@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, Self, TypeVar
 
 from attrs import define as _attrs_define
-from typing_extensions import Self
 
 from ..types import UNSET, Unset
 
@@ -20,14 +19,9 @@ class CreateSandboxExperimental:
     """Experimental features. Their API may change at short notice.
 
     Attributes:
-        network_policy (NetworkPolicy | Unset): Who may reach the sandbox through its URL. Without a network policy, a
-            sandbox can be reached on every port. With one, every inbound request is blocked except those its
-            `inbound_allowlist` admits: a request is admitted when a rule covers its port and its client. Rules can overlap;
-            if any rule covering a request has `requires_token`, the request must present the token, even where another
-            covering rule needs none. An empty allowlist admits nothing. Outbound rules are not supported yet.
-
-            The sandbox's agent port (57468, which the SDKs and the agent URL use) is never filtered; the agent
-            authenticates every request itself.
+        network_policy (NetworkPolicy | Unset): Who may reach the sandbox through its URL, and what the sandbox may
+            reach in turn. Each direction is restricted only when its allowlist is given; an empty allowlist admits nothing.
+            Responses carry both allowlists, null for a direction that is not restricted.
     """
 
     network_policy: NetworkPolicy | Unset = UNSET

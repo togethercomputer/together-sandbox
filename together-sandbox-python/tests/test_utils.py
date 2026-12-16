@@ -515,3 +515,11 @@ class TestBuildExperimental:
 
         with pytest.raises(KeyError):
             build_experimental({"network_policy": {"inbound_allowlist": [{"from": ["*"]}]}})
+
+    def test_an_outbound_rule_without_destinations_is_rejected(self):
+        import pytest
+
+        from together_sandbox._utils import build_experimental
+
+        with pytest.raises(KeyError):
+            build_experimental({"network_policy": {"outbound_allowlist": [{"ports": ["443"]}]}})

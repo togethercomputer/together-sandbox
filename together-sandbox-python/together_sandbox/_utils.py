@@ -11,7 +11,9 @@ from typing import Any, Awaitable, Callable, Literal, TypeVar
 import httpx
 
 from .api.models import Error as ApiError
+from .api.models.allow_rule import AllowRule
 from .api.models.create_sandbox_experimental import CreateSandboxExperimental
+from .api.models.outbound_rule import OutboundRule
 from .api.models.termination_policy import TerminationPolicy
 from .api.models.termination_snapshot import TerminationSnapshot
 from .api.models.tags import Tags
@@ -81,6 +83,12 @@ def build_experimental(experimental: dict | None):
     """
     if experimental is None:
         return UNSET
+    # The generated model passes a rule it cannot parse through as a raw dict,
+    # because each allowlist may also be null, so the rules are checked here.
+    policy = experimental.get("network_policy") or {}
+    for key, rule in (("inbound_allowlist", AllowRule), ("outbound_allowlist", OutboundRule)):
+        for item in policy.get(key) or []:
+            rule.from_dict(item)
     return CreateSandboxExperimental.from_dict(experimental)
 
 
