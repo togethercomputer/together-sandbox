@@ -113,7 +113,7 @@ export type NetworkPolicy = {
     /**
      * What the sandbox may open connections to. Without it, any public address. With it, a TCP connection is admitted only when a rule covers its destination and port, and every other connection is refused; UDP is never admitted, DNS aside.
      *
-     * The sandbox's DNS queries, to whichever server, are answered by the node: only names a rule admits resolve, to their public addresses. A connection is checked against its address, or else against the TLS server name (SNI) or HTTP `Host` it carries, so a host name rule only admits connections that carry the name: HTTPS and HTTP, but not, say, Postgres or SSH, which need an IP or CIDR rule. The node resolves the name itself and connects to one of its addresses. Private, loopback and link-local addresses are never reachable, whatever the rules say.
+     * The sandbox's DNS queries, to whichever server, are answered by the node: only names a rule admits resolve, to their public addresses. A connection is checked against its address, or else against the TLS server name (SNI) or HTTP `Host` it carries, so a host name rule only admits connections that carry the name: HTTPS, HTTP and Postgres over TLS (`sslmode=require` or stricter), but not, say, MySQL, Redis or SSH, which need an IP or CIDR rule. The node resolves the name itself and connects to one of its addresses. Private, loopback and link-local addresses are never reachable, whatever the rules say.
      *
      */
     outbound_allowlist?: Array<OutboundRule> | null;
@@ -139,7 +139,7 @@ export type AllowRule = {
 
 export type OutboundRule = {
     /**
-     * The destinations the rule admits: `*`, IPs, CIDRs, host names (that name only), or `*.example.com` for every name under `example.com` but not `example.com` itself. Host names match the TLS server name or HTTP `Host` a connection carries.
+     * The destinations the rule admits: `*`, IPs, CIDRs, host names (that name only), or `*.example.com` for every name under `example.com` but not `example.com` itself. Host names match the TLS server name (including Postgres over TLS) or HTTP `Host` a connection carries.
      *
      */
     to: Array<string>;

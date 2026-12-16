@@ -35,9 +35,10 @@ class NetworkPolicy:
 
                 The sandbox's DNS queries, to whichever server, are answered by the node: only names a rule admits resolve, to
                 their public addresses. A connection is checked against its address, or else against the TLS server name (SNI)
-                or HTTP `Host` it carries, so a host name rule only admits connections that carry the name: HTTPS and HTTP, but
-                not, say, Postgres or SSH, which need an IP or CIDR rule. The node resolves the name itself and connects to one
-                of its addresses. Private, loopback and link-local addresses are never reachable, whatever the rules say.
+                or HTTP `Host` it carries, so a host name rule only admits connections that carry the name: HTTPS, HTTP and
+                Postgres over TLS (`sslmode=require` or stricter), but not, say, MySQL, Redis or SSH, which need an IP or CIDR
+                rule. The node resolves the name itself and connects to one of its addresses. Private, loopback and link-local
+                addresses are never reachable, whatever the rules say.
     """
 
     inbound_allowlist: list[AllowRule] | None | Unset = UNSET

@@ -78,13 +78,14 @@ Also:
   "network_policy": {
     "outbound_allowlist": [
       { "to": ["api.example.com", "*.github.com"], "ports": ["443"] },
+      { "to": ["db.example.org"], "ports": ["5432"] },
       { "to": ["203.0.113.0/24"] }
     ]
   }
 }
 ```
 
-This lets the sandbox reach `api.example.com` and every name under `github.com` over HTTPS, and every port of the `203.0.113.0/24` network (say, a database there). Nothing else: other names do not even resolve. Inbound stays open, since the policy has no `inbound_allowlist`.
+This lets the sandbox reach `api.example.com` and every name under `github.com` over HTTPS, a Postgres database at `db.example.org` over TLS, and every port of the `203.0.113.0/24` network. Nothing else: other names do not even resolve. Inbound stays open, since the policy has no `inbound_allowlist`.
 
 #### Rules
 
@@ -92,14 +93,14 @@ Each rule of `outbound_allowlist` (at most 128) admits connections:
 
 | Field   | Description |
 | ------- | ----------- |
-| `to`    | Required. The destinations: `"*"`, IPs, CIDRs, host names (`"example.com"`, that name only), or `"*.example.com"` for every name under `example.com` (but not `example.com` itself). Host names only match HTTPS and HTTP connections; see below. At most 64 entries. |
+| `to`    | Required. The destinations: `"*"`, IPs, CIDRs, host names (`"example.com"`, that name only), or `"*.example.com"` for every name under `example.com` (but not `example.com` itself). Host names only match HTTPS, HTTP and Postgres-over-TLS connections; see below. At most 64 entries. |
 | `ports` | Optional. The ports: single ports (`"443"`), inclusive ranges (`"8000-8100"`), or `"*"`. Defaults to `["*"]`, every port. At most 64 entries. |
 
 #### How a connection is decided
 
 - **DNS** is answered by the node, whichever server the sandbox asks. Only names a rule admits resolve, to their real public addresses; other names do not exist, and are never looked up, so lookups of them cannot carry data out of the sandbox.
-- **A TCP connection** is admitted when a rule covers its address and port, or else when a rule covers its port and the name it carries: the TLS server name (SNI) of an HTTPS connection, or the `Host` of an HTTP request. The node resolves that name itself and connects to one of its addresses, so a name cannot be sent to another server.
-- **Host name rules only work for protocols that carry the name.** Postgres, MySQL, Redis, SSH and the like do not; reach them with an IP or CIDR rule.
+- **A TCP connection** is admitted when a rule covers its address and port, or else when a rule covers its port and the name it carries: the TLS server name (SNI) of an HTTPS connection or of a Postgres connection using TLS, or the `Host` of an HTTP request. The node resolves that name itself and connects to one of its addresses, so a name cannot be sent to another server.
+- **Host name rules only work for protocols that carry the name.** For Postgres, connect with `sslmode=require` (or `verify-ca`/`verify-full`), as hosted databases like Neon, Supabase and RDS expect anyway; `sslmode=disable` is refused. MySQL, Redis, SSH and the like don't carry the name; reach them with an IP or CIDR rule.
 - **UDP** other than DNS is never admitted, so HTTP/3 falls back to TCP.
 - **Private, loopback and link-local addresses** are never reachable, whatever the rules say.
 - An empty allowlist (`"outbound_allowlist": []`) blocks every connection, DNS included.
