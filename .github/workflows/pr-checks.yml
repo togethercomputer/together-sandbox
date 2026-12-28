@@ -126,10 +126,10 @@ jobs:
       - name: Run tests
         run: pytest tests/ -v --ignore=tests/e2e
 
+      # build and hatchling come from the hash-locked requirements-codegen.txt
+      # installed above; --no-isolation builds with them, as the release does.
       - name: Build wheel
-        run: |
-          pip install build==1.6.1
-          python -m build --wheel
+        run: python -m build --wheel --no-isolation
 
       - name: Smoke-test wheel in a clean environment
         # Install the wheel with only its declared dependencies and import it from

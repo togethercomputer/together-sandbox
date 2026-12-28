@@ -37,13 +37,31 @@ This patches `api-openapi.json` (promotes inline schemas to named refs for the
 Python generator), then runs `npm run generate` in the TypeScript package and
 `bash generate.sh` in the Python package.
 
-The Python generator version is pinned in
-`together-sandbox-python/requirements-codegen.txt` (install it with
-`pip install -r together-sandbox-python/requirements-codegen.txt`). CI and the
-PyPI release regenerate the clients, so never install `openapi-python-client`
+The Python generator, `build` and the `hatchling` build backend are pinned in
+`together-sandbox-python/requirements-codegen.in` and hash-locked, with all
+transitive dependencies, in `together-sandbox-python/requirements-codegen.txt`
+(install it with
+`pip install --require-hashes -r together-sandbox-python/requirements-codegen.txt`).
+CI and the PyPI release regenerate the clients and build the wheel from this lock
+(`python -m build --no-isolation`), so a dependency whose version or digest
+differs from the lock fails the build. Never install `openapi-python-client`
 unpinned. Newer versions can change the generated code's dependencies (0.30.0
-switched to `httpx2`, which the SDK doesn't declare). To upgrade, bump the pin
-there and in `pyproject.toml`'s dev extra, then regenerate. The "Smoke-test wheel
+switched to `httpx2`, which the SDK doesn't declare). To upgrade, bump the pin in
+`requirements-codegen.in` (and the generator in `pyproject.toml`'s dev extra),
+recompile the lock on Linux / Python 3.11, then regenerate:
+
+```bash
+cd together-sandbox-python
+docker run --rm -v "$PWD":/w -w /w python:3.11-slim sh -c \
+  'pip install -q pip-tools==7.7.0 && pip-compile --generate-hashes --allow-unsafe \
+   --strip-extras --no-header -o requirements-codegen.txt requirements-codegen.in'
+```
+
+The release workflow builds everything in read-only jobs. Only `release-please`
+and the upload-only jobs (`upload-cli-binaries`, `publish-npm`, `publish-pypi`)
+hold a write token or `id-token: write`, and they must never check out, install,
+build or run repo code. They only upload the artifacts the build jobs produced.
+The "Smoke-test wheel
 in a clean environment" CI step (on every PR and before publishing to PyPI)
 fails if the built wheel imports a package not declared in `pyproject.toml`.
 
